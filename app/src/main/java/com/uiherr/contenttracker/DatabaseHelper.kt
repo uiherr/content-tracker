@@ -3,6 +3,7 @@ package com.uiherr.contenttracker
 
 import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
@@ -46,8 +47,31 @@ class DatabaseHelper(context: Context) :
         oldVersion: Int,
         newVersion: Int
     ) {
-        db.execSQL("DROP TABLE IF EXISTS $TABLE_CONTENT")
-        onCreate(db)
+        // При изменении структуры базы здесь следует
+        // добавлять миграции, сохраняя пользовательские данные.
+        if (oldVersion < newVersion) {
+            // Пока миграции не требуются.
+        }
+    }
+
+    private fun createContentValues(
+        title: String,
+        type: String,
+        genre: String,
+        year: Int,
+        description: String,
+        rating: Float,
+        status: String
+    ): ContentValues {
+        return ContentValues().apply {
+            put(COLUMN_TITLE, title.trim())
+            put(COLUMN_TYPE, type)
+            put(COLUMN_GENRE, genre)
+            put(COLUMN_YEAR, year)
+            put(COLUMN_DESCRIPTION, description)
+            put(COLUMN_RATING, rating.coerceIn(0f, 10f))
+            put(COLUMN_STATUS, status)
+        }
     }
 
     fun addContent(
@@ -59,20 +83,30 @@ class DatabaseHelper(context: Context) :
         rating: Float,
         status: String
     ): Long {
-        val values = ContentValues().apply {
-            put(COLUMN_TITLE, title)
-            put(COLUMN_TYPE, type)
-            put(COLUMN_GENRE, genre)
-            put(COLUMN_YEAR, year)
-            put(COLUMN_DESCRIPTION, description)
-            put(COLUMN_RATING, rating)
-            put(COLUMN_STATUS, status)
+        require(title.isNotBlank()) {
+            "Название контента не может быть пустым"
         }
 
-        return writableDatabase.insert(TABLE_CONTENT, null, values)
+        require(type == "movie" || type == "series") {
+            "Неизвестный тип контента"
+        }
+
+        require(status in listOf("planned", "watching", "watched")) {
+            "Неизвестный статус просмотра"
+        }
+
+        val values = createContentValues(
+            title, type, genre, year, description, rating, status
+        )
+
+        return writableDatabase.insertOrThrow(
+            TABLE_CONTENT,
+            null,
+            values
+        )
     }
 
-    fun getAllContent(): android.database.Cursor {
+    fun getAllContent(): Cursor {
         return readableDatabase.query(
             TABLE_CONTENT,
             null,
@@ -94,15 +128,21 @@ class DatabaseHelper(context: Context) :
         rating: Float,
         status: String
     ): Int {
-        val values = ContentValues().apply {
-            put(COLUMN_TITLE, title)
-            put(COLUMN_TYPE, type)
-            put(COLUMN_GENRE, genre)
-            put(COLUMN_YEAR, year)
-            put(COLUMN_DESCRIPTION, description)
-            put(COLUMN_RATING, rating)
-            put(COLUMN_STATUS, status)
+        require(title.isNotBlank()) {
+            "Название контента не может быть пустым"
         }
+
+        require(type == "movie" || type == "series") {
+            "Неизвестный тип контента"
+        }
+
+        require(status in listOf("planned", "watching", "watched")) {
+            "Неизвестный статус просмотра"
+        }
+
+        val values = createContentValues(
+            title, type, genre, year, description, rating, status
+        )
 
         return writableDatabase.update(
             TABLE_CONTENT,
@@ -119,5 +159,4 @@ class DatabaseHelper(context: Context) :
             arrayOf(id.toString())
         )
     }
-
 }

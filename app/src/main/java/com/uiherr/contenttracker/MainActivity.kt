@@ -273,69 +273,73 @@ class MainActivity : AppCompatActivity() {
         loadContent()
     }
 
+
     private fun loadContent(
         searchQuery: String = "",
         selectedGenre: String = "Все жанры"
     ) {
         val listContent = findViewById<android.widget.ListView>(R.id.listContent)
         val txtEmpty = findViewById<android.widget.TextView>(R.id.txtEmpty)
-
-        val cursor = databaseHelper.getAllContent()
+        val txtStatistics = findViewById<android.widget.TextView>(R.id.txtStatistics)
 
         val titles = mutableListOf<String>()
+        val types = mutableListOf<String>()
         val genres = mutableListOf<String>()
         val years = mutableListOf<Int>()
         val statuses = mutableListOf<String>()
         val ids = mutableListOf<Int>()
         val ratings = mutableListOf<Float>()
-        val types = mutableListOf<String>()
+
         var totalCount = 0
         var plannedCount = 0
         var watchingCount = 0
         var watchedCount = 0
 
-        while (cursor.moveToNext()) {
-            val title = cursor.getString(cursor.getColumnIndexOrThrow("title"))
-            val type = cursor.getString(
-                cursor.getColumnIndexOrThrow("content_type")
-            )
+        val cursor = databaseHelper.getAllContent()
 
-            val genre = cursor.getString(
-                cursor.getColumnIndexOrThrow("genre")
-            )
-            val status = cursor.getString(
-                cursor.getColumnIndexOrThrow("status")
-            )
+        try {
+            val idIndex = cursor.getColumnIndexOrThrow("id")
+            val titleIndex = cursor.getColumnIndexOrThrow("title")
+            val typeIndex = cursor.getColumnIndexOrThrow("content_type")
+            val genreIndex = cursor.getColumnIndexOrThrow("genre")
+            val yearIndex = cursor.getColumnIndexOrThrow("release_year")
+            val statusIndex = cursor.getColumnIndexOrThrow("status")
+            val ratingIndex = cursor.getColumnIndexOrThrow("rating")
 
-            totalCount++
+            while (cursor.moveToNext()) {
+                val id = cursor.getInt(idIndex)
+                val title = cursor.getString(titleIndex)
+                val type = cursor.getString(typeIndex)
+                val genre = cursor.getString(genreIndex)
+                val year = cursor.getInt(yearIndex)
+                val status = cursor.getString(statusIndex)
+                val rating = cursor.getFloat(ratingIndex)
 
-            when (status) {
-                "planned" -> plannedCount++
-                "watching" -> watchingCount++
-                "watched" -> watchedCount++
+                totalCount++
+
+                when (status) {
+                    "planned" -> plannedCount++
+                    "watching" -> watchingCount++
+                    "watched" -> watchedCount++
+                }
+
+                val matchesSearch = title.contains(searchQuery, ignoreCase = true)
+                val matchesGenre = selectedGenre == "Все жанры" ||
+                        genre.equals(selectedGenre, ignoreCase = true)
+
+                if (matchesSearch && matchesGenre) {
+                    ids.add(id)
+                    titles.add(title)
+                    types.add(type)
+                    genres.add(genre)
+                    years.add(year)
+                    statuses.add(status)
+                    ratings.add(rating)
+                }
             }
-
-            if (
-                title.contains(searchQuery, ignoreCase = true) &&
-                (selectedGenre == "Все жанры" ||
-                        genre.equals(selectedGenre, ignoreCase = true))
-            ) {
-                ids.add(cursor.getInt(cursor.getColumnIndexOrThrow("id")))
-                titles.add(title)
-                genres.add(genre)
-                years.add(cursor.getInt(cursor.getColumnIndexOrThrow("release_year")))
-                statuses.add(cursor.getString(cursor.getColumnIndexOrThrow("status")))
-                ratings.add(
-                    cursor.getFloat(cursor.getColumnIndexOrThrow("rating"))
-                )
-                types.add(type)
-            }
+        } finally {
+            cursor.close()
         }
-
-        cursor.close()
-        val txtStatistics = findViewById<android.widget.TextView>(
-            R.id.txtStatistics
-        )
 
         txtStatistics.text =
             "Всего: $totalCount | Хочу посмотреть: $plannedCount | " +
@@ -363,6 +367,7 @@ class MainActivity : AppCompatActivity() {
             android.view.View.GONE
         }
     }
+
 
     private fun showContentOptions(contentId: Int) {
         val options = arrayOf("Редактировать", "Удалить")

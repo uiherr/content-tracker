@@ -1,3 +1,4 @@
+
 package com.uiherr.contenttracker
 
 import android.view.LayoutInflater
@@ -21,41 +22,53 @@ class ContentAdapter(
         convertView: View?,
         parent: ViewGroup
     ): View {
+
         val view = convertView ?: LayoutInflater.from(context)
             .inflate(R.layout.item_content, parent, false)
 
+        // Название и тип контента
         val txtTitle = view.findViewById<TextView>(R.id.txtTitle)
 
         txtTitle.text = "${titles[position]} (${
             if (types[position] == "series") "Сериал" else "Фильм"
         })"
 
+        // Жанр и год выпуска
         view.findViewById<TextView>(R.id.txtGenreYear).text =
             "${genres[position]} • ${years[position]}"
 
+        // Статус просмотра
         val statusView = view.findViewById<TextView>(R.id.txtStatus)
 
-        statusView.text = when (statuses[position]) {
-            "planned" -> "Хочу посмотреть"
-            "watching" -> "Смотрю"
-            "watched" -> "Просмотрено"
-            else -> statuses[position]
-        }
+        statusView.text = getStatusLabel(statuses[position])
+        statusView.setTextColor(getStatusColor(statuses[position]))
 
-        statusView.setTextColor(
-            android.graphics.Color.parseColor(
-                when (statuses[position]) {
-                    "planned" -> "#60A5FA"
-                    "watching" -> "#FBBF24"
-                    "watched" -> "#4ADE80"
-                    else -> "#FFFFFF"
-                }
-            )
-        )
-
+        // Оценка
         view.findViewById<TextView>(R.id.txtRating).text =
             "★ ${ratings[position].toInt()}/10"
 
         return view
+    }
+
+    // Получение названия статуса
+    private fun getStatusLabel(status: String): String {
+        return when (status) {
+            "planned" -> "Хочу посмотреть"
+            "watching" -> "Смотрю"
+            "watched" -> "Просмотрено"
+            else -> status
+        }
+    }
+
+    // Получение цвета статуса
+    private fun getStatusColor(status: String): Int {
+        val color = when (status) {
+            "planned" -> "#60A5FA"
+            "watching" -> "#FBBF24"
+            "watched" -> "#4ADE80"
+            else -> "#FFFFFF"
+        }
+
+        return android.graphics.Color.parseColor(color)
     }
 }
