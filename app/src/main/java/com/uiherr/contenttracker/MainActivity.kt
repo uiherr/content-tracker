@@ -16,6 +16,112 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        val searchInput = findViewById<android.widget.EditText>(R.id.etSearch)
+        val genreSpinner = findViewById<android.widget.Spinner>(R.id.spinnerGenre)
+
+
+        searchInput.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(
+                s: CharSequence?,
+                start: Int,
+                count: Int,
+                after: Int
+            ) {}
+
+
+
+            override fun onTextChanged(
+                s: CharSequence?,
+                start: Int,
+                before: Int,
+                count: Int
+            ) {
+                loadContent(
+                    s.toString(),
+                    genreSpinner.selectedItem.toString()
+                )
+            }
+
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+
+
+        val genreOptions = listOf(
+            "Все жанры",
+            "Фантастика",
+            "Боевик",
+            "Комедия",
+            "Драма",
+            "Ужасы",
+            "Мелодрама",
+            "Триллер",
+            "Приключения",
+            "Анимация"
+        )
+
+        val genreAdapter = object : android.widget.ArrayAdapter<String>(
+            this,
+            android.R.layout.simple_spinner_item,
+            genreOptions
+        ) {
+            override fun getView(
+                position: Int,
+                convertView: android.view.View?,
+                parent: android.view.ViewGroup
+            ): android.view.View {
+                val view = super.getView(position, convertView, parent)
+                (view as android.widget.TextView).setTextColor(
+                    android.graphics.Color.WHITE
+                )
+                return view
+            }
+        }
+
+        genreAdapter.setDropDownViewResource(
+            android.R.layout.simple_spinner_dropdown_item
+        )
+
+        genreSpinner.adapter = genreAdapter
+
+        genreSpinner.onItemSelectedListener =
+            object : android.widget.AdapterView.OnItemSelectedListener {
+
+                override fun onItemSelected(
+                    parent: android.widget.AdapterView<*>?,
+                    view: android.view.View?,
+                    position: Int,
+                    id: Long
+                ) {
+                    loadContent(
+                        searchInput.text.toString(),
+                        genreSpinner.selectedItem.toString()
+                    )
+                }
+
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+            }
+
+        genreAdapter.setDropDownViewResource(
+            android.R.layout.simple_spinner_dropdown_item,
+        )
+
+        genreSpinner.adapter = genreAdapter
+
+        (genreSpinner.selectedView as? android.widget.TextView)?.setTextColor(
+            android.graphics.Color.WHITE
+        )
+
+        genreSpinner.setOnTouchListener { view, event ->
+            if (event.action == android.view.MotionEvent.ACTION_UP) {
+                (view as android.widget.Spinner).performClick()
+            }
+            false
+        }
+
+
+        genreAdapter.setDropDownViewResource(
+            android.R.layout.simple_spinner_dropdown_item
+        )
 
         databaseHelper = DatabaseHelper(this)
         loadContent()
@@ -24,6 +130,11 @@ class MainActivity : AppCompatActivity() {
 
         btnAddContent.setOnClickListener {
             showAddDialog()
+        }
+        val btnStatistics = findViewById<Button>(R.id.btnStatistics)
+
+        btnStatistics.setOnClickListener {
+            showStatistics()
         }
     }
 
@@ -45,6 +156,23 @@ class MainActivity : AppCompatActivity() {
             hint = "Год выпуска"
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
         }
+        val ratingSpinner = android.widget.Spinner(this)
+
+        val ratingOptions = (0..10).map {
+            if (it == 0) "Без оценки" else "$it / 10"
+        }
+
+        val ratingAdapter = android.widget.ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_item,
+            ratingOptions
+        )
+
+        ratingAdapter.setDropDownViewResource(
+            android.R.layout.simple_spinner_dropdown_item
+        )
+
+        ratingSpinner.adapter = ratingAdapter
         val statusSpinner = android.widget.Spinner(this)
 
         val statusOptions = listOf(
@@ -69,6 +197,7 @@ class MainActivity : AppCompatActivity() {
         layout.addView(genreInput)
         layout.addView(yearInput)
         layout.addView(statusSpinner)
+        layout.addView(ratingSpinner)
 
         AlertDialog.Builder(this)
             .setTitle("Добавить контент")
@@ -93,7 +222,7 @@ class MainActivity : AppCompatActivity() {
                     genre = genre,
                     year = year,
                     description = "",
-                    rating = 0f,
+                    rating = ratingSpinner.selectedItemPosition.toFloat(),
                     status = when (statusSpinner.selectedItemPosition) {
                         0 -> "planned"
                         1 -> "watching"
@@ -122,7 +251,10 @@ class MainActivity : AppCompatActivity() {
         loadContent()
     }
 
-    private fun loadContent() {
+    private fun loadContent(
+        searchQuery: String = "",
+        selectedGenre: String = "Все жанры"
+    ) {
         val listContent = findViewById<android.widget.ListView>(R.id.listContent)
         val txtEmpty = findViewById<android.widget.TextView>(R.id.txtEmpty)
 
@@ -133,23 +265,62 @@ class MainActivity : AppCompatActivity() {
         val years = mutableListOf<Int>()
         val statuses = mutableListOf<String>()
         val ids = mutableListOf<Int>()
+        val ratings = mutableListOf<Float>()
+        var totalCount = 0
+        var plannedCount = 0
+        var watchingCount = 0
+        var watchedCount = 0
 
         while (cursor.moveToNext()) {
-            ids.add(cursor.getInt(cursor.getColumnIndexOrThrow("id")))
-            titles.add(cursor.getString(cursor.getColumnIndexOrThrow("title")))
-            genres.add(cursor.getString(cursor.getColumnIndexOrThrow("genre")))
-            years.add(cursor.getInt(cursor.getColumnIndexOrThrow("release_year")))
-            statuses.add(cursor.getString(cursor.getColumnIndexOrThrow("status")))
+            val title = cursor.getString(cursor.getColumnIndexOrThrow("title"))
+
+            val genre = cursor.getString(
+                cursor.getColumnIndexOrThrow("genre")
+            )
+            val status = cursor.getString(
+                cursor.getColumnIndexOrThrow("status")
+            )
+
+            totalCount++
+
+            when (status) {
+                "planned" -> plannedCount++
+                "watching" -> watchingCount++
+                "watched" -> watchedCount++
+            }
+
+            if (
+                title.contains(searchQuery, ignoreCase = true) &&
+                (selectedGenre == "Все жанры" ||
+                        genre.equals(selectedGenre, ignoreCase = true))
+            ) {
+                ids.add(cursor.getInt(cursor.getColumnIndexOrThrow("id")))
+                titles.add(title)
+                genres.add(genre)
+                years.add(cursor.getInt(cursor.getColumnIndexOrThrow("release_year")))
+                statuses.add(cursor.getString(cursor.getColumnIndexOrThrow("status")))
+                ratings.add(
+                    cursor.getFloat(cursor.getColumnIndexOrThrow("rating"))
+                )
+            }
         }
 
         cursor.close()
+        val txtStatistics = findViewById<android.widget.TextView>(
+            R.id.txtStatistics
+        )
+
+        txtStatistics.text =
+            "Всего: $totalCount | Хочу посмотреть: $plannedCount | " +
+                    "Смотрю: $watchingCount | Просмотрено: $watchedCount"
 
         val adapter = ContentAdapter(
             this,
             titles,
             genres,
             years,
-            statuses
+            statuses,
+            ratings
         )
 
         listContent.adapter = adapter
@@ -195,47 +366,96 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton("Отмена", null)
             .show()
     }
-    private fun editContent(contentId: Int) {
-        val cursor = databaseHelper.getAllContent()
 
+    private fun editContent(contentId: Int) {
         var title = ""
         var genre = ""
         var year = 0
+        var description = ""
+        var rating = 0f
         var status = "planned"
 
+        val cursor = databaseHelper.getAllContent()
+
         while (cursor.moveToNext()) {
-            if (cursor.getLong(cursor.getColumnIndexOrThrow("id")) == contentId.toLong()) {
-                title = cursor.getString(cursor.getColumnIndexOrThrow("title"))
-                genre = cursor.getString(cursor.getColumnIndexOrThrow("genre"))
-                year = cursor.getInt(cursor.getColumnIndexOrThrow("release_year"))
-                status = cursor.getString(cursor.getColumnIndexOrThrow("status"))
+            val currentId = cursor.getInt(
+                cursor.getColumnIndexOrThrow("id")
+            )
+
+            if (currentId == contentId) {
+                title = cursor.getString(
+                    cursor.getColumnIndexOrThrow("title")
+                ) ?: ""
+
+                genre = cursor.getString(
+                    cursor.getColumnIndexOrThrow("genre")
+                ) ?: ""
+
+                year = cursor.getInt(
+                    cursor.getColumnIndexOrThrow("release_year")
+                )
+
+                description = cursor.getString(
+                    cursor.getColumnIndexOrThrow("description")
+                ) ?: ""
+
+                rating = cursor.getFloat(
+                    cursor.getColumnIndexOrThrow("rating")
+                )
+
+                status = cursor.getString(
+                    cursor.getColumnIndexOrThrow("status")
+                ) ?: "planned"
+
                 break
             }
         }
+
         cursor.close()
 
-        val layout = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(40, 20, 40, 20)
+        val layout = android.widget.LinearLayout(this)
+        layout.orientation = android.widget.LinearLayout.VERTICAL
+        layout.setPadding(40, 20, 40, 10)
+
+        val titleInput = android.widget.EditText(this)
+        titleInput.hint = "Название"
+        titleInput.setText(title)
+        layout.addView(titleInput)
+
+        val genreInput = android.widget.EditText(this)
+        genreInput.hint = "Жанр"
+        genreInput.setText(genre)
+        layout.addView(genreInput)
+
+        val yearInput = android.widget.EditText(this)
+        yearInput.hint = "Год выпуска"
+        yearInput.inputType =
+            android.text.InputType.TYPE_CLASS_NUMBER
+        yearInput.setText(year.toString())
+        layout.addView(yearInput)
+
+        val ratingSpinner = android.widget.Spinner(this)
+        val ratingOptions = (0..10).map {
+            if (it == 0) "Без оценки" else "$it / 10"
         }
 
-        val titleInput = android.widget.EditText(this).apply {
-            setText(title)
-            hint = "Название"
-        }
+        val ratingAdapter = android.widget.ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_item,
+            ratingOptions
+        )
 
-        val genreInput = android.widget.EditText(this).apply {
-            setText(genre)
-            hint = "Жанр"
-        }
+        ratingAdapter.setDropDownViewResource(
+            android.R.layout.simple_spinner_dropdown_item
+        )
 
-        val yearInput = android.widget.EditText(this).apply {
-            setText(if (year == 0) "" else year.toString())
-            hint = "Год выпуска"
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER
-        }
+        ratingSpinner.adapter = ratingAdapter
+        ratingSpinner.setSelection(
+            rating.toInt().coerceIn(0, 10)
+        )
+        layout.addView(ratingSpinner)
+
         val statusSpinner = android.widget.Spinner(this)
-
         val statusOptions = listOf(
             "Хочу посмотреть",
             "Смотрю",
@@ -256,20 +476,16 @@ class MainActivity : AppCompatActivity() {
 
         statusSpinner.setSelection(
             when (status) {
-                "planned" -> 0
                 "watching" -> 1
                 "watched" -> 2
                 else -> 0
             }
         )
 
-        layout.addView(titleInput)
-        layout.addView(genreInput)
-        layout.addView(yearInput)
         layout.addView(statusSpinner)
 
         AlertDialog.Builder(this)
-            .setTitle("Редактировать фильм")
+            .setTitle("Редактировать запись")
             .setView(layout)
             .setPositiveButton("Сохранить") { _, _ ->
                 val newTitle = titleInput.text.toString().trim()
@@ -277,34 +493,82 @@ class MainActivity : AppCompatActivity() {
                 val newYear = yearInput.text.toString().toIntOrNull() ?: 0
 
                 if (newTitle.isNotEmpty()) {
+                    val newStatus = when (statusSpinner.selectedItemPosition) {
+                        1 -> "watching"
+                        2 -> "watched"
+                        else -> "planned"
+                    }
+
                     databaseHelper.updateContent(
                         id = contentId.toLong(),
                         title = newTitle,
                         type = "movie",
                         genre = newGenre,
                         year = newYear,
-                        description = "",
-                        rating = 0f,
-                        status = when (statusSpinner.selectedItemPosition) {
-                            0 -> "planned"
-                            1 -> "watching"
-                            2 -> "watched"
-                            else -> "planned"
-                        }
+                        description = description,
+                        rating = ratingSpinner.selectedItemPosition.toFloat(),
+                        status = newStatus
                     )
 
                     loadContent()
 
                     Toast.makeText(
                         this,
-                        "Изменения сохранены",
+                        "Запись обновлена",
                         Toast.LENGTH_SHORT
                     ).show()
-                } else {
-                    Toast.makeText(this, "Введите название", Toast.LENGTH_SHORT).show()
                 }
             }
             .setNegativeButton("Отмена", null)
+            .show()
+    }
+
+    private fun showStatistics() {
+        val cursor = databaseHelper.getAllContent()
+
+        var total = 0
+        var planned = 0
+        var watching = 0
+        var watched = 0
+
+        while (cursor.moveToNext()) {
+            total++
+
+            when (
+                cursor.getString(
+                    cursor.getColumnIndexOrThrow("status")
+                )
+            ) {
+                "planned" -> planned++
+                "watching" -> watching++
+                "watched" -> watched++
+            }
+        }
+
+        cursor.close()
+
+        val percent = if (total > 0) {
+            watched * 100 / total
+        } else {
+            0
+        }
+
+        val message = """
+        Всего записей: $total
+
+        Хочу посмотреть: $planned
+
+        Сейчас смотрю: $watching
+
+        Просмотрено: $watched
+
+        Прогресс просмотра: $percent%
+    """.trimIndent()
+
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Моя статистика")
+            .setMessage(message)
+            .setPositiveButton("Закрыть", null)
             .show()
     }
 }

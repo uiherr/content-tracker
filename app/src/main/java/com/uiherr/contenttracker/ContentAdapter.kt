@@ -12,7 +12,9 @@ class ContentAdapter(
     private val titles: List<String>,
     private val genres: List<String>,
     private val years: List<Int>,
-    private val statuses: List<String>
+    private val statuses: List<String>,
+    private val ratings: List<Float>
+
 ) : ArrayAdapter<String>(context, 0, titles) {
 
     override fun getView(
@@ -45,6 +47,8 @@ class ContentAdapter(
                 }
             )
         )
+        view.findViewById<TextView>(R.id.txtRating).text =
+            "★ ${ratings[position].toInt()}/10"
 
         return view
     }

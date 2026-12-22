@@ -41,6 +41,48 @@
         android:textStyle="bold"
         android:layout_marginBottom="12dp" />
 
+    <EditText
+        android:id="@+id/etSearch"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Поиск по названию..."
+        android:textColor="#FFFFFF"
+        android:textColorHint="#888888"
+        android:backgroundTint="#A78BFA"
+        android:padding="12dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="12dp"
+        android:singleLine="true" />
+
+    <Spinner
+        android:id="@+id/spinnerGenre"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:background="#252535"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:layout_marginBottom="12dp" />
+
+    <TextView
+        android:id="@+id/txtStatistics"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Всего: 0 | Хочу посмотреть: 0 | Смотрю: 0 | Просмотрено: 0"
+        android:textColor="#BDBDCC"
+        android:textSize="13sp"
+        android:padding="12dp"
+        android:layout_marginBottom="12dp" />
+
+    <Button
+        android:id="@+id/btnStatistics"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Моя статистика"
+        android:textColor="#FFFFFF"
+        android:backgroundTint="#7C3AED"
+        android:layout_marginBottom="12dp" />
+
+
     <TextView
         android:id="@+id/txtEmpty"
         android:layout_width="match_parent"
