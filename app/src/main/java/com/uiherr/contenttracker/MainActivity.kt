@@ -585,6 +585,7 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+
     private fun showStatistics() {
         val cursor = databaseHelper.getAllContent()
 
@@ -593,27 +594,27 @@ class MainActivity : AppCompatActivity() {
         var watching = 0
         var watched = 0
 
-        while (cursor.moveToNext()) {
-            total++
+        try {
+            while (cursor.moveToNext()) {
+                total++
 
-            when (
-                cursor.getString(
-                    cursor.getColumnIndexOrThrow("status")
-                )
-            ) {
-                "planned" -> planned++
-                "watching" -> watching++
-                "watched" -> watched++
+                when (
+                    cursor.getString(
+                        cursor.getColumnIndexOrThrow("status")
+                    )
+                ) {
+                    "planned" -> planned++
+                    "watching" -> watching++
+                    "watched" -> watched++
+                }
             }
+        } finally {
+            cursor.close()
         }
 
-        cursor.close()
-
-        val percent = if (total > 0) {
-            watched * 100 / total
-        } else {
-            0
-        }
+        // Расчёт процента выполняется в C-модуле
+        val nativeBridge = NativeBridge()
+        val percent = nativeBridge.calculateCompletion(watched, total)
 
         val message = """
         Всего записей: $total
@@ -633,6 +634,7 @@ class MainActivity : AppCompatActivity() {
             .setPositiveButton("Закрыть", null)
             .show()
     }
+
 }
 
 
