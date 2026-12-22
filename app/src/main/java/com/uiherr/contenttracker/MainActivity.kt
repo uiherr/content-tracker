@@ -147,6 +147,24 @@ class MainActivity : AppCompatActivity() {
         val titleInput = EditText(this).apply {
             hint = "Название фильма или сериала"
         }
+        // Выбор типа контента
+        val typeSpinner = android.widget.Spinner(this)
+
+        val typeOptions = listOf("Фильм", "Сериал")
+
+        val typeAdapter = android.widget.ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_item,
+            typeOptions
+        )
+
+        typeAdapter.setDropDownViewResource(
+            android.R.layout.simple_spinner_dropdown_item
+        )
+
+        typeSpinner.adapter = typeAdapter
+
+        layout.addView(typeSpinner)
 
         val genreInput = EditText(this).apply {
             hint = "Жанр"
@@ -218,7 +236,11 @@ class MainActivity : AppCompatActivity() {
 
                 val result = databaseHelper.addContent(
                     title = title,
-                    type = "movie",
+                    type = if (typeSpinner.selectedItemPosition == 0) {
+                        "movie"
+                    } else {
+                        "series"
+                    },
                     genre = genre,
                     year = year,
                     description = "",
@@ -266,6 +288,7 @@ class MainActivity : AppCompatActivity() {
         val statuses = mutableListOf<String>()
         val ids = mutableListOf<Int>()
         val ratings = mutableListOf<Float>()
+        val types = mutableListOf<String>()
         var totalCount = 0
         var plannedCount = 0
         var watchingCount = 0
@@ -273,6 +296,9 @@ class MainActivity : AppCompatActivity() {
 
         while (cursor.moveToNext()) {
             val title = cursor.getString(cursor.getColumnIndexOrThrow("title"))
+            val type = cursor.getString(
+                cursor.getColumnIndexOrThrow("content_type")
+            )
 
             val genre = cursor.getString(
                 cursor.getColumnIndexOrThrow("genre")
@@ -302,6 +328,7 @@ class MainActivity : AppCompatActivity() {
                 ratings.add(
                     cursor.getFloat(cursor.getColumnIndexOrThrow("rating"))
                 )
+                types.add(type)
             }
         }
 
@@ -317,6 +344,7 @@ class MainActivity : AppCompatActivity() {
         val adapter = ContentAdapter(
             this,
             titles,
+            types,
             genres,
             years,
             statuses,
@@ -369,6 +397,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun editContent(contentId: Int) {
         var title = ""
+        var type = "movie"
         var genre = ""
         var year = 0
         var description = ""
@@ -386,6 +415,9 @@ class MainActivity : AppCompatActivity() {
                 title = cursor.getString(
                     cursor.getColumnIndexOrThrow("title")
                 ) ?: ""
+                type = cursor.getString(
+                    cursor.getColumnIndexOrThrow("content_type")
+                ) ?: "movie"
 
                 genre = cursor.getString(
                     cursor.getColumnIndexOrThrow("genre")
@@ -433,6 +465,27 @@ class MainActivity : AppCompatActivity() {
             android.text.InputType.TYPE_CLASS_NUMBER
         yearInput.setText(year.toString())
         layout.addView(yearInput)
+        val typeSpinner = android.widget.Spinner(this)
+
+        val typeOptions = listOf("Фильм", "Сериал")
+
+        val typeAdapter = android.widget.ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_item,
+            typeOptions
+        )
+
+        typeAdapter.setDropDownViewResource(
+            android.R.layout.simple_spinner_dropdown_item
+        )
+
+        typeSpinner.adapter = typeAdapter
+
+        typeSpinner.setSelection(
+            if (type == "series") 1 else 0
+        )
+
+        layout.addView(typeSpinner)
 
         val ratingSpinner = android.widget.Spinner(this)
         val ratingOptions = (0..10).map {
@@ -502,7 +555,11 @@ class MainActivity : AppCompatActivity() {
                     databaseHelper.updateContent(
                         id = contentId.toLong(),
                         title = newTitle,
-                        type = "movie",
+                        type = if (typeSpinner.selectedItemPosition == 0) {
+                            "movie"
+                        } else {
+                            "series"
+                        },
                         genre = newGenre,
                         year = newYear,
                         description = description,
