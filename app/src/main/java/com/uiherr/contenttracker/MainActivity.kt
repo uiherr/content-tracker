@@ -138,140 +138,175 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+
     private fun showAddDialog() {
+
+        fun dp(value: Int): Int =
+            (value * resources.displayMetrics.density).toInt()
+
         val layout = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(40, 20, 40, 20)
+            setPadding(dp(24), dp(12), dp(24), dp(12))
         }
 
-        val titleInput = EditText(this).apply {
-            hint = "Название фильма или сериала"
-        }
-        // Выбор типа контента
-        val typeSpinner = android.widget.Spinner(this)
+        fun createInput(hintText: String, numeric: Boolean = false): EditText {
+            return EditText(this).apply {
+                hint = hintText
+                setHintTextColor(android.graphics.Color.parseColor("#9999AA"))
+                setTextColor(android.graphics.Color.WHITE)
+                textSize = 15f
+                setSingleLine(true)
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                backgroundTintList =
+                    android.content.res.ColorStateList.valueOf(
+                        android.graphics.Color.parseColor("#A78BFA")
+                    )
 
-        val typeOptions = listOf("Фильм", "Сериал")
-
-        val typeAdapter = android.widget.ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_item,
-            typeOptions
-        )
-
-        typeAdapter.setDropDownViewResource(
-            android.R.layout.simple_spinner_dropdown_item
-        )
-
-        typeSpinner.adapter = typeAdapter
-
-        layout.addView(typeSpinner)
-
-        val genreInput = EditText(this).apply {
-            hint = "Жанр"
-        }
-
-        val yearInput = EditText(this).apply {
-            hint = "Год выпуска"
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER
-        }
-        val ratingSpinner = android.widget.Spinner(this)
-
-        val ratingOptions = (0..10).map {
-            if (it == 0) "Без оценки" else "$it / 10"
-        }
-
-        val ratingAdapter = android.widget.ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_item,
-            ratingOptions
-        )
-
-        ratingAdapter.setDropDownViewResource(
-            android.R.layout.simple_spinner_dropdown_item
-        )
-
-        ratingSpinner.adapter = ratingAdapter
-        val statusSpinner = android.widget.Spinner(this)
-
-        val statusOptions = listOf(
-            "Хочу посмотреть",
-            "Смотрю",
-            "Просмотрено"
-        )
-
-        val statusAdapter = android.widget.ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_item,
-            statusOptions
-        )
-
-        statusAdapter.setDropDownViewResource(
-            android.R.layout.simple_spinner_dropdown_item
-        )
-
-        statusSpinner.adapter = statusAdapter
-
-        layout.addView(titleInput)
-        layout.addView(genreInput)
-        layout.addView(yearInput)
-        layout.addView(statusSpinner)
-        layout.addView(ratingSpinner)
-
-        AlertDialog.Builder(this)
-            .setTitle("Добавить контент")
-            .setView(layout)
-            .setPositiveButton("Сохранить") { _, _ ->
-                val title = titleInput.text.toString().trim()
-                val genre = genreInput.text.toString().trim()
-                val year = yearInput.text.toString().toIntOrNull() ?: 0
-
-                if (title.isEmpty()) {
-                    Toast.makeText(
-                        this,
-                        "Введите название",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    return@setPositiveButton
-                }
-
-                val result = databaseHelper.addContent(
-                    title = title,
-                    type = if (typeSpinner.selectedItemPosition == 0) {
-                        "movie"
-                    } else {
-                        "series"
-                    },
-                    genre = genre,
-                    year = year,
-                    description = "",
-                    rating = ratingSpinner.selectedItemPosition.toFloat(),
-                    status = when (statusSpinner.selectedItemPosition) {
-                        0 -> "planned"
-                        1 -> "watching"
-                        2 -> "watched"
-                        else -> "planned"
-                    }
-                )
-
-                if (result != -1L) {
-                    Toast.makeText(
-
-                        this,
-                        "Фильм добавлен!",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                } else {
-                    Toast.makeText(
-                        this,
-                        "Ошибка сохранения",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                if (numeric) {
+                    inputType = android.text.InputType.TYPE_CLASS_NUMBER
                 }
             }
+        }
+
+        fun addSpacing() {
+            layout.addView(android.view.View(this),
+                android.widget.LinearLayout.LayoutParams(
+                    1, dp(8)
+                )
+            )
+        }
+
+        fun createSpinner(options: List<String>): android.widget.Spinner {
+            val spinner = android.widget.Spinner(this)
+
+            val adapter = android.widget.ArrayAdapter(
+                this,
+                android.R.layout.simple_spinner_item,
+                options
+            )
+
+            adapter.setDropDownViewResource(
+                android.R.layout.simple_spinner_dropdown_item
+            )
+
+            spinner.adapter = adapter
+            spinner.backgroundTintList =
+                android.content.res.ColorStateList.valueOf(
+                    android.graphics.Color.parseColor("#A78BFA")
+                )
+
+            return spinner
+        }
+
+        val titleInput = createInput("Название фильма или сериала")
+        val typeSpinner = createSpinner(listOf("Фильм", "Сериал"))
+        val genreInput = createInput("Жанр")
+        val yearInput = createInput("Год выпуска", true)
+
+        val ratingSpinner = createSpinner(
+            (0..10).map {
+                if (it == 0) "Без оценки" else "$it / 10"
+            }
+        )
+
+        val statusSpinner = createSpinner(
+            listOf(
+                "Хочу посмотреть",
+                "Смотрю",
+                "Просмотрено"
+            )
+        )
+
+        layout.addView(titleInput)
+        addSpacing()
+        layout.addView(typeSpinner)
+        addSpacing()
+        layout.addView(genreInput)
+        addSpacing()
+        layout.addView(yearInput)
+        addSpacing()
+        layout.addView(ratingSpinner)
+        addSpacing()
+        layout.addView(statusSpinner)
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Добавить контент")
+            .setView(layout)
+            .setPositiveButton("Сохранить", null)
             .setNegativeButton("Отмена", null)
-            .show()
-        loadContent()
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setTextColor(android.graphics.Color.parseColor("#A78BFA"))
+
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+                .setTextColor(android.graphics.Color.parseColor("#AAAAAA"))
+
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener {
+
+                    val title = titleInput.text.toString().trim()
+                    val genre = genreInput.text.toString().trim()
+                    val year = yearInput.text.toString().toIntOrNull() ?: 0
+
+                    if (title.isBlank()) {
+                        titleInput.error = "Введите название"
+                        return@setOnClickListener
+                    }
+
+                    if (year < 0 || year > 2100) {
+                        yearInput.error = "Введите корректный год"
+                        return@setOnClickListener
+                    }
+
+                    try {
+                        val result = databaseHelper.addContent(
+                            title = title,
+                            type = if (typeSpinner.selectedItemPosition == 0)
+                                "movie" else "series",
+                            genre = genre,
+                            year = year,
+                            description = "",
+                            rating = ratingSpinner.selectedItemPosition.toFloat(),
+                            status = when (statusSpinner.selectedItemPosition) {
+                                0 -> "planned"
+                                1 -> "watching"
+                                2 -> "watched"
+                                else -> "planned"
+                            }
+                        )
+
+                        if (result != -1L) {
+                            Toast.makeText(
+                                this,
+                                "Контент успешно добавлен!",
+                                Toast.LENGTH_SHORT
+                            ).show()
+
+                            dialog.dismiss()
+                            loadContent()
+                        } else {
+                            Toast.makeText(
+                                this,
+                                "Ошибка сохранения",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+
+                    } catch (e: Exception) {
+                        Toast.makeText(
+                            this,
+                            "Ошибка: ${e.message}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+        }
+
+        dialog.show()
     }
+
 
 
     private fun loadContent(
@@ -400,6 +435,7 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+
     private fun editContent(contentId: Int) {
         var title = ""
         var type = "movie"
@@ -411,127 +447,114 @@ class MainActivity : AppCompatActivity() {
 
         val cursor = databaseHelper.getAllContent()
 
-        while (cursor.moveToNext()) {
-            val currentId = cursor.getInt(
-                cursor.getColumnIndexOrThrow("id")
-            )
+        try {
+            while (cursor.moveToNext()) {
+                if (cursor.getInt(cursor.getColumnIndexOrThrow("id")) == contentId) {
+                    title = cursor.getString(cursor.getColumnIndexOrThrow("title")) ?: ""
+                    type = cursor.getString(cursor.getColumnIndexOrThrow("content_type")) ?: "movie"
+                    genre = cursor.getString(cursor.getColumnIndexOrThrow("genre")) ?: ""
+                    year = cursor.getInt(cursor.getColumnIndexOrThrow("release_year"))
+                    description = cursor.getString(cursor.getColumnIndexOrThrow("description")) ?: ""
+                    rating = cursor.getFloat(cursor.getColumnIndexOrThrow("rating"))
+                    status = cursor.getString(cursor.getColumnIndexOrThrow("status")) ?: "planned"
+                    break
+                }
+            }
+        } finally {
+            cursor.close()
+        }
 
-            if (currentId == contentId) {
-                title = cursor.getString(
-                    cursor.getColumnIndexOrThrow("title")
-                ) ?: ""
-                type = cursor.getString(
-                    cursor.getColumnIndexOrThrow("content_type")
-                ) ?: "movie"
+        fun dp(value: Int): Int =
+            (value * resources.displayMetrics.density).toInt()
 
-                genre = cursor.getString(
-                    cursor.getColumnIndexOrThrow("genre")
-                ) ?: ""
+        val layout = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dp(24), dp(12), dp(24), dp(12))
+        }
 
-                year = cursor.getInt(
-                    cursor.getColumnIndexOrThrow("release_year")
+
+        fun createInput(hintText: String, value: String, numeric: Boolean = false): EditText {
+            return EditText(this).apply {
+                hint = hintText
+                setText(value)
+
+                setHintTextColor(android.graphics.Color.parseColor("#9999AA"))
+                setTextColor(android.graphics.Color.WHITE)
+
+                textSize = 15f
+                setSingleLine(true)
+
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+
+                setBackgroundColor(
+                    android.graphics.Color.parseColor("#252535")
                 )
 
-                description = cursor.getString(
-                    cursor.getColumnIndexOrThrow("description")
-                ) ?: ""
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(android.graphics.Color.parseColor("#252535"))
+                    cornerRadius = dp(10).toFloat()
+                    setStroke(
+                        dp(1),
+                        android.graphics.Color.parseColor("#45405F")
+                    )
+                }
 
-                rating = cursor.getFloat(
-                    cursor.getColumnIndexOrThrow("rating")
-                )
-
-                status = cursor.getString(
-                    cursor.getColumnIndexOrThrow("status")
-                ) ?: "planned"
-
-                break
+                if (numeric) {
+                    inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                }
             }
         }
 
-        cursor.close()
 
-        val layout = android.widget.LinearLayout(this)
-        layout.orientation = android.widget.LinearLayout.VERTICAL
-        layout.setPadding(40, 20, 40, 10)
-
-        val titleInput = android.widget.EditText(this)
-        titleInput.hint = "Название"
-        titleInput.setText(title)
-        layout.addView(titleInput)
-
-        val genreInput = android.widget.EditText(this)
-        genreInput.hint = "Жанр"
-        genreInput.setText(genre)
-        layout.addView(genreInput)
-
-        val yearInput = android.widget.EditText(this)
-        yearInput.hint = "Год выпуска"
-        yearInput.inputType =
-            android.text.InputType.TYPE_CLASS_NUMBER
-        yearInput.setText(year.toString())
-        layout.addView(yearInput)
-        val typeSpinner = android.widget.Spinner(this)
-
-        val typeOptions = listOf("Фильм", "Сериал")
-
-        val typeAdapter = android.widget.ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_item,
-            typeOptions
-        )
-
-        typeAdapter.setDropDownViewResource(
-            android.R.layout.simple_spinner_dropdown_item
-        )
-
-        typeSpinner.adapter = typeAdapter
-
-        typeSpinner.setSelection(
-            if (type == "series") 1 else 0
-        )
-
-        layout.addView(typeSpinner)
-
-        val ratingSpinner = android.widget.Spinner(this)
-        val ratingOptions = (0..10).map {
-            if (it == 0) "Без оценки" else "$it / 10"
+        fun addSpacing() {
+            layout.addView(
+                android.view.View(this),
+                android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                    dp(8)
+                )
+            )
         }
 
-        val ratingAdapter = android.widget.ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_item,
-            ratingOptions
+        fun createSpinner(options: List<String>): android.widget.Spinner {
+            val spinner = android.widget.Spinner(this)
+
+            val adapter = android.widget.ArrayAdapter(
+                this,
+                android.R.layout.simple_spinner_item,
+                options
+            )
+
+            adapter.setDropDownViewResource(
+                android.R.layout.simple_spinner_dropdown_item
+            )
+
+            spinner.adapter = adapter
+            spinner.backgroundTintList =
+                android.content.res.ColorStateList.valueOf(
+                    android.graphics.Color.parseColor("#A78BFA")
+                )
+
+            return spinner
+        }
+
+        val titleInput = createInput("Название", title)
+        val genreInput = createInput("Жанр", genre)
+        val yearInput = createInput("Год выпуска", year.toString(), true)
+
+        val typeSpinner = createSpinner(listOf("Фильм", "Сериал"))
+        typeSpinner.setSelection(if (type == "series") 1 else 0)
+
+        val ratingSpinner = createSpinner(
+            (0..10).map {
+                if (it == 0) "Без оценки" else "$it / 10"
+            }
         )
+        ratingSpinner.setSelection(rating.toInt().coerceIn(0, 10))
 
-        ratingAdapter.setDropDownViewResource(
-            android.R.layout.simple_spinner_dropdown_item
+        val statusSpinner = createSpinner(
+            listOf("Хочу посмотреть", "Смотрю", "Просмотрено")
         )
-
-        ratingSpinner.adapter = ratingAdapter
-        ratingSpinner.setSelection(
-            rating.toInt().coerceIn(0, 10)
-        )
-        layout.addView(ratingSpinner)
-
-        val statusSpinner = android.widget.Spinner(this)
-        val statusOptions = listOf(
-            "Хочу посмотреть",
-            "Смотрю",
-            "Просмотрено"
-        )
-
-        val statusAdapter = android.widget.ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_item,
-            statusOptions
-        )
-
-        statusAdapter.setDropDownViewResource(
-            android.R.layout.simple_spinner_dropdown_item
-        )
-
-        statusSpinner.adapter = statusAdapter
-
         statusSpinner.setSelection(
             when (status) {
                 "watching" -> 1
@@ -540,31 +563,60 @@ class MainActivity : AppCompatActivity() {
             }
         )
 
+        layout.addView(titleInput)
+        addSpacing()
+        layout.addView(typeSpinner)
+        addSpacing()
+        layout.addView(genreInput)
+        addSpacing()
+        layout.addView(yearInput)
+        addSpacing()
+        layout.addView(ratingSpinner)
+        addSpacing()
         layout.addView(statusSpinner)
 
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle("Редактировать запись")
             .setView(layout)
-            .setPositiveButton("Сохранить") { _, _ ->
+            .setPositiveButton("Сохранить", null)
+            .setNegativeButton("Отмена", null)
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(
+                android.graphics.Color.parseColor("#A78BFA")
+            )
+
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(
+                android.graphics.Color.parseColor("#AAAAAA")
+            )
+
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val newTitle = titleInput.text.toString().trim()
                 val newGenre = genreInput.text.toString().trim()
                 val newYear = yearInput.text.toString().toIntOrNull() ?: 0
 
-                if (newTitle.isNotEmpty()) {
-                    val newStatus = when (statusSpinner.selectedItemPosition) {
-                        1 -> "watching"
-                        2 -> "watched"
-                        else -> "planned"
-                    }
+                if (newTitle.isBlank()) {
+                    titleInput.error = "Введите название"
+                    return@setOnClickListener
+                }
 
+                if (newYear < 0 || newYear > 2100) {
+                    yearInput.error = "Введите корректный год"
+                    return@setOnClickListener
+                }
+
+                val newStatus = when (statusSpinner.selectedItemPosition) {
+                    1 -> "watching"
+                    2 -> "watched"
+                    else -> "planned"
+                }
+
+                try {
                     databaseHelper.updateContent(
                         id = contentId.toLong(),
                         title = newTitle,
-                        type = if (typeSpinner.selectedItemPosition == 0) {
-                            "movie"
-                        } else {
-                            "series"
-                        },
+                        type = if (typeSpinner.selectedItemPosition == 0) "movie" else "series",
                         genre = newGenre,
                         year = newYear,
                         description = description,
@@ -572,6 +624,7 @@ class MainActivity : AppCompatActivity() {
                         status = newStatus
                     )
 
+                    dialog.dismiss()
                     loadContent()
 
                     Toast.makeText(
@@ -579,11 +632,20 @@ class MainActivity : AppCompatActivity() {
                         "Запись обновлена",
                         Toast.LENGTH_SHORT
                     ).show()
+
+                } catch (e: Exception) {
+                    Toast.makeText(
+                        this,
+                        "Ошибка обновления: ${e.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
                 }
             }
-            .setNegativeButton("Отмена", null)
-            .show()
+        }
+
+        dialog.show()
     }
+
 
 
     private fun showStatistics() {
